@@ -62,16 +62,41 @@ public final class Mib {
         int b = Math.min(255, Math.round((color & 0xFF) * f));
         return (alpha << 24) | (r << 16) | (g << 8) | b;
     }
-    public static final int WHITE = 0xFFF3F3F5;
-    public static final int GREY = 0xFFB9BBC3;
-    public static final int DIM = 0xFF7E808A;
-    public static final int LINE = 0xFF8E909A;
-    public static final int BG_TOP = 0xFF26262F;
-    public static final int BG_BOTTOM = 0xFF131318;
-    public static final int TILE_TOP = 0xFF4C4D59;
-    public static final int TILE_BOTTOM = 0xFF2A2B34;
-    public static final int BAR_TEXT = 0xFF1C1C22;
-    public static final int BAR_VALUE = 0xFF4A4B55;
+    // Palette. MIB values by default; {@link #applyPalette} swaps them when the MMI theme is active.
+    public static int WHITE = 0xFFF3F3F5;
+    public static int GREY = 0xFFB9BBC3;
+    public static int DIM = 0xFF7E808A;
+    public static int LINE = 0xFF8E909A;
+    public static int BG_TOP = 0xFF26262F;
+    public static int BG_BOTTOM = 0xFF131318;
+    public static int TILE_TOP = 0xFF4C4D59;
+    public static int TILE_BOTTOM = 0xFF2A2B34;
+    public static int BAR_TEXT = 0xFF1C1C22;
+    public static int BAR_VALUE = 0xFF4A4B55;
+
+    /** Called by {@link Skin#load} when the activity is (re)created. */
+    static void applyPalette(boolean mmi) {
+        if (mmi) {
+            // Sampled from the MMI (MIB3, 2021) simulator: pure black, white text, grey frames.
+            WHITE = 0xFFFFFFFF;
+            GREY = 0xFFB4B7B7;
+            DIM = 0xFF808080;
+            LINE = 0xFF5E6464;
+            BG_TOP = 0xFF000000;
+            BG_BOTTOM = 0xFF000000;
+            TILE_TOP = 0xFF000000;
+            TILE_BOTTOM = 0xFF0E1111;
+        } else {
+            WHITE = 0xFFF3F3F5;
+            GREY = 0xFFB9BBC3;
+            DIM = 0xFF7E808A;
+            LINE = 0xFF8E909A;
+            BG_TOP = 0xFF26262F;
+            BG_BOTTOM = 0xFF131318;
+            TILE_TOP = 0xFF4C4D59;
+            TILE_BOTTOM = 0xFF2A2B34;
+        }
+    }
 
     private static Typeface sRegular, sSemibold, sBold;
     private static float sScale = -1;
@@ -199,6 +224,7 @@ public final class Mib {
 
     /** Menu tile: black with a soft grey haze from the top so it lifts off the black screen. */
     public static Drawable tile(Context c) {
+        if (Skin.isMmi()) return mmiTile(c);
         // Nearly black like the factory tiles, with only a faint sheen at the top.
         GradientDrawable base = grad(0xFF111114, 0xFF040405);
         base.setStroke(Math.max(1, px(c, 1)), 0xFF1A1A1E);
@@ -218,14 +244,18 @@ public final class Mib {
 
     /** Soft-key bar: blue rule on top, dark body deepening to blue at the bottom edge. */
     public static Drawable bar(Context c) {
-        GradientDrawable body = grad(0xFF0E0E10, 0xFF040405);
-        GradientDrawable rule = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{shade(BLUE, 0.8f, 0xFF), BLUE, BLUE, shade(BLUE, 0.8f, 0xFF)});
+        boolean mmi = Skin.isMmi();
+        GradientDrawable body = mmi ? grad(0xFF000000, 0xFF0E1111) : grad(0xFF0E0E10, 0xFF040405);
+        // MMI has no accent rule: just a thin grey line on top.
+        int a = mmi ? 0xFF383838 : shade(BLUE, 0.8f, 0xFF);
+        int b = mmi ? 0xFF383838 : BLUE;
+        GradientDrawable rule = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{a, b, b, a});
+        int band = mmi ? Math.max(1, px(c, 1)) : Math.max(2, px(c, 2));
         LayerDrawable l = new LayerDrawable(new Drawable[]{body, rule});
         l.setLayerInset(1, 0, 0, 0, 0);
-        // The rule is drawn as a 2px band at the top.
-        l.setLayerInset(0, 0, Math.max(2, px(c, 2)), 0, 0);
-        return new TopBand(l, Math.max(2, px(c, 2)));
+        // The rule is drawn as a band at the top.
+        l.setLayerInset(0, 0, band, 0, 0);
+        return new TopBand(l, band);
     }
 
     public static Drawable keyPressed() {
@@ -238,6 +268,11 @@ public final class Mib {
     /** Popup panel: near-black with a crisp white frame. */
     public static GradientDrawable panel(Context c) {
         GradientDrawable d = new GradientDrawable();
+        if (Skin.isMmi()) {
+            d.setColor(0xFF0E1111);
+            d.setStroke(Math.max(1, px(c, 1)), LINE);
+            return d;
+        }
         d.setColor(0xFF000000);
         d.setStroke(Math.max(1, px(c, 1.6f)), 0xFFE8E8EC);
         return d;
@@ -245,12 +280,39 @@ public final class Mib {
 
     /** Square map/utility button: black box, light frame. */
     public static Drawable box(Context c) {
+        if (Skin.isMmi()) return mmiBox(c);
         GradientDrawable n = new GradientDrawable();
         n.setColor(0xFF000000);
         n.setStroke(Math.max(1, px(c, 1.6f)), 0xFFD6D6DC);
         GradientDrawable p = new GradientDrawable();
         p.setColor(shade(BLUE, 0.7f, 0xFF));
         p.setStroke(Math.max(1, px(c, 1.6f)), 0xFFD6D6DC);
+        StateListDrawable s = new StateListDrawable();
+        s.addState(new int[]{android.R.attr.state_pressed}, p);
+        s.addState(new int[]{}, n);
+        return s;
+    }
+
+    /** MMI tile: black fading to a dark teal-grey, 1 px grey frame, square corners. */
+    private static Drawable mmiTile(Context c) {
+        GradientDrawable n = grad(TILE_TOP, TILE_BOTTOM);
+        n.setStroke(Math.max(1, px(c, 1)), LINE);
+        GradientDrawable p = grad(0xFF272727, TILE_BOTTOM);
+        p.setStroke(Math.max(1, px(c, 1)), 0xFFA8A8A8);
+        StateListDrawable s = new StateListDrawable();
+        s.addState(new int[]{android.R.attr.state_pressed}, p);
+        s.addState(new int[]{}, n);
+        return s;
+    }
+
+    /** MMI square button: black box, grey frame, grey when pressed. */
+    private static Drawable mmiBox(Context c) {
+        GradientDrawable n = new GradientDrawable();
+        n.setColor(0xFF000000);
+        n.setStroke(Math.max(1, px(c, 1)), LINE);
+        GradientDrawable p = new GradientDrawable();
+        p.setColor(0xFF272727);
+        p.setStroke(Math.max(1, px(c, 1)), 0xFFA8A8A8);
         StateListDrawable s = new StateListDrawable();
         s.addState(new int[]{android.R.attr.state_pressed}, p);
         s.addState(new int[]{}, n);
