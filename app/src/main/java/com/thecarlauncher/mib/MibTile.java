@@ -37,9 +37,9 @@ public class MibTile extends ViewGroup {
         line = new View(c);
         line.setBackgroundColor(Mib.BLUE);
         addView(line);
-        label = Mib.text(c, text, 27, Mib.bold(c), Mib.WHITE);
+        label = Mib.text(c, text, 27, Skin.isMmi() ? Mib.regular(c) : Mib.bold(c), Mib.WHITE);
         label.setGravity(Gravity.CENTER);
-        label.setShadowLayer(Mib.px(c, 2), 0, Mib.px(c, 1), 0xAA000000);
+        if (!Skin.isMmi()) label.setShadowLayer(Mib.px(c, 2), 0, Mib.px(c, 1), 0xAA000000);
         addView(label);
         setClickable(true);
     }
@@ -49,9 +49,28 @@ public class MibTile extends ViewGroup {
         MibTile t = new MibTile(c, text, c.getDrawable(res), true);
         t.artwork = true;
         t.icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        // The artwork carries generous padding; the factory tiles show the glyph a little larger.
-        t.icon.setScaleX(1.15f);
-        t.icon.setScaleY(1.15f);
+        if (Skin.isMmi()) {
+            // MMI: illustration pinned to the top of the tile, caption inside at the bottom.
+            ((FrameLayout.LayoutParams) t.icon.getLayoutParams()).gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        } else {
+            // The artwork carries generous padding; the factory tiles show the glyph a little larger.
+            t.icon.setScaleX(1.15f);
+            t.icon.setScaleY(1.15f);
+        }
+        return t;
+    }
+
+    /**
+     * Like {@link #artwork(Context, String, int)}; under MMI it uses assets/mmi/tiles/&lt;mmiKey&gt;.webp
+     * when present and a thin coloured line along the bottom edge.
+     */
+    public static MibTile artwork(Context c, String text, int res, String mmiKey, int mmiLine) {
+        MibTile t = artwork(c, text, res);
+        if (Skin.isMmi()) {
+            Drawable d = mmiKey == null ? null : Skin.asset(c, "mmi/tiles/" + mmiKey + ".webp");
+            if (d != null) t.icon.setImageDrawable(d);
+            t.line.setBackgroundColor(mmiLine);
+        }
         return t;
     }
 
@@ -66,21 +85,28 @@ public class MibTile extends ViewGroup {
 
     @Override
     protected void onMeasure(int w, int h) {
+        Context c = getContext();
+        boolean mmi = Skin.isMmi();
         int W = MeasureSpec.getSize(w), H = MeasureSpec.getSize(h);
-        int lineH = Math.max(2, Mib.px(getContext(), 3));
-        int boxH = H - captionHeight(getContext()) - lineH;
+        int lineH = mmi ? Math.max(2, Mib.px(c, 2)) : Math.max(2, Mib.px(c, 3));
+        int cap = captionHeight(c);
+        // MIB: caption under the tile. MMI: caption inside the tile, above the coloured line.
+        int boxH = mmi ? H - lineH : H - cap - lineH;
         box.measure(MeasureSpec.makeMeasureSpec(W, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(boxH, MeasureSpec.EXACTLY));
-        int is = (int) (Math.min(W, boxH) * (appIcon ? 0.5f : 0.66f));
-        int iw = artwork ? W : is, ih = artwork ? boxH : is;
+        int area = mmi ? boxH - cap : boxH;
+        int is = (int) (Math.min(W, area) * (appIcon ? 0.5f : 0.66f));
+        int iw = artwork ? W : is, ih = artwork ? (mmi ? Math.min(W / 2, area) : boxH) : is;
+        int mb = (mmi && !artwork) ? cap : 0;
         FrameLayout.LayoutParams ip = (FrameLayout.LayoutParams) icon.getLayoutParams();
-        if (ip.width != iw || ip.height != ih) {
+        if (ip.width != iw || ip.height != ih || ip.bottomMargin != mb) {
             ip.width = iw;
             ip.height = ih;
+            ip.bottomMargin = mb;
             box.measure(MeasureSpec.makeMeasureSpec(W, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(boxH, MeasureSpec.EXACTLY));
         }
         line.measure(MeasureSpec.makeMeasureSpec(W, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(lineH, MeasureSpec.EXACTLY));
-        label.measure(MeasureSpec.makeMeasureSpec(W + Mib.px(getContext(), 40), MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(captionHeight(getContext()), MeasureSpec.EXACTLY));
+        label.measure(MeasureSpec.makeMeasureSpec(W + Mib.px(c, 40), MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(cap, MeasureSpec.EXACTLY));
         setMeasuredDimension(W, H);
     }
 
@@ -91,7 +117,7 @@ public class MibTile extends ViewGroup {
         box.layout(0, 0, W, boxH);
         line.layout(0, boxH, W, boxH + line.getMeasuredHeight());
         int lw = label.getMeasuredWidth();
-        int top = boxH + line.getMeasuredHeight();
+        int top = Skin.isMmi() ? boxH - label.getMeasuredHeight() : boxH + line.getMeasuredHeight();
         label.layout((W - lw) / 2, top, (W - lw) / 2 + lw, top + label.getMeasuredHeight());
     }
 }

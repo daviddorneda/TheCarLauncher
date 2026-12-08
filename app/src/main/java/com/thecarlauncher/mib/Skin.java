@@ -1,6 +1,12 @@
 package com.thecarlauncher.mib;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
+
+import java.io.InputStream;
 
 import com.thecarlauncher.util.Prefs;
 
@@ -31,6 +37,23 @@ public final class Skin {
         String v = Prefs.str(c, Prefs.SKIN, Prefs.SKIN_MIB);
         current = Prefs.SKIN_MMI.equals(v) ? Prefs.SKIN_MMI : Prefs.SKIN_MIB;
         Mib.applyPalette(isMmi());
+    }
+
+    /**
+     * An optional picture from assets/ (e.g. "mmi/tiles/radio.webp"), or null when it is not
+     * there, so the app keeps working without the MMI artwork.
+     */
+    public static Drawable asset(Context c, String path) {
+        InputStream in = null;
+        try {
+            in = c.getAssets().open(path);
+            Bitmap b = BitmapFactory.decodeStream(in);
+            return b == null ? null : new BitmapDrawable(c.getResources(), b);
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (in != null) try { in.close(); } catch (Exception ignored) { }
+        }
     }
 
     public static boolean isMmi() {

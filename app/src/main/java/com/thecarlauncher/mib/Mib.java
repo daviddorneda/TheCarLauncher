@@ -76,6 +76,10 @@ public final class Mib {
 
     /** Called by {@link Skin#load} when the activity is (re)created. */
     static void applyPalette(boolean mmi) {
+        // The cached typefaces belong to the previous theme.
+        sRegular = null;
+        sSemibold = null;
+        sBold = null;
         if (mmi) {
             // Sampled from the MMI (MIB3, 2021) simulator: pure black, white text, grey frames.
             WHITE = 0xFFFFFFFF;
@@ -174,18 +178,30 @@ public final class Mib {
     // ---- Type -------------------------------------------------------------------------------
 
     public static Typeface regular(Context c) {
-        if (sRegular == null) sRegular = load(c, "fonts/regular.ttf", Typeface.NORMAL);
+        if (sRegular == null) sRegular = font(c, "regular", Typeface.NORMAL);
         return sRegular;
     }
 
     public static Typeface semibold(Context c) {
-        if (sSemibold == null) sSemibold = load(c, "fonts/semibold.ttf", Typeface.BOLD);
+        if (sSemibold == null) sSemibold = font(c, "semibold", Typeface.BOLD);
         return sSemibold;
     }
 
     public static Typeface bold(Context c) {
-        if (sBold == null) sBold = load(c, "fonts/bold.ttf", Typeface.BOLD);
+        if (sBold == null) sBold = font(c, "bold", Typeface.BOLD);
         return sBold;
+    }
+
+    /** MMI uses fonts/mmi_<name>.ttf when present (Audi Type); otherwise the MIB font. */
+    private static Typeface font(Context c, String name, int fallback) {
+        if (Skin.isMmi()) {
+            try {
+                return Typeface.createFromAsset(c.getAssets(), "fonts/mmi_" + name + ".ttf");
+            } catch (Exception ignored) {
+                // fall through to the MIB font
+            }
+        }
+        return load(c, "fonts/" + name + ".ttf", fallback);
     }
 
     private static Typeface load(Context c, String asset, int fallback) {

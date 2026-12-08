@@ -13,6 +13,7 @@ import com.thecarlauncher.apps.AppRepository;
 import com.thecarlauncher.mib.Mib;
 import com.thecarlauncher.mib.MibPager;
 import com.thecarlauncher.mib.MibTile;
+import com.thecarlauncher.mib.Skin;
 import com.thecarlauncher.util.Prefs;
 
 import java.util.List;
@@ -35,28 +36,28 @@ public class MenuScreen extends Screen implements AppRepository.Listener {
         FrameLayout root = new FrameLayout(act);
         pager = new MibPager(act);
         Grid main = new Grid();
-        main.add(tile(Mib.t(act, "Radio", "Radio"), R.drawable.ui_tile_radio, new Runnable() {
+        main.add(tile(Mib.t(act, "Radio", "Radio"), R.drawable.ui_tile_radio, "radio", Skin.LINE_ORANGE, new Runnable() {
             public void run() { act.openRadio(); }
         }));
-        main.add(tile(Mib.t(act, "Mediji", "Media"), R.drawable.ui_tile_media, new Runnable() {
+        main.add(tile(Mib.t(act, "Mediji", "Media"), R.drawable.ui_tile_media, "media", Skin.LINE_ORANGE, new Runnable() {
             public void run() { act.show(LauncherActivity.MEDIA, true); }
         }));
-        main.add(tile(Mib.t(act, "Aplikacije", "Apps"), R.drawable.ui_tile_apps, new Runnable() {
+        main.add(tile(Mib.t(act, "Aplikacije", "Apps"), R.drawable.ui_tile_apps, null, Skin.LINE_WHITE, new Runnable() {
             public void run() { act.show(LauncherActivity.APPS, true); }
         }));
-        main.add(tile("App-Connect", R.drawable.ui_tile_appconnect, new Runnable() {
+        main.add(tile("App-Connect", R.drawable.ui_tile_appconnect, null, Skin.LINE_GREEN, new Runnable() {
             public void run() { act.openProjection(); }
         }));
-        main.add(tile(Mib.t(act, "Telefon", "Phone"), R.drawable.ui_tile_phone, new Runnable() {
+        main.add(tile(Mib.t(act, "Telefon", "Phone"), R.drawable.ui_tile_phone, "phone", Skin.LINE_GREEN, new Runnable() {
             public void run() { act.openPhone(); }
         }));
-        main.add(tile(Mib.t(act, "Vozilo", "Vehicle"), R.drawable.ui_tile_car, new Runnable() {
+        main.add(tile(Mib.t(act, "Vozilo", "Vehicle"), R.drawable.ui_tile_car, "car", Skin.LINE_RED, new Runnable() {
             public void run() { act.show(LauncherActivity.VEHICLE, true); }
         }));
-        main.add(tile(Mib.t(act, "Navigacija", "Navigation"), R.drawable.ui_tile_nav, new Runnable() {
+        main.add(tile(Mib.t(act, "Navigacija", "Navigation"), R.drawable.ui_tile_nav, "navi", Skin.LINE_CYAN, new Runnable() {
             public void run() { act.show(LauncherActivity.NAV, true); }
         }));
-        main.add(tile(Mib.t(act, "Podešavanja", "Setup"), R.drawable.ui_tile_settings, new Runnable() {
+        main.add(tile(Mib.t(act, "Podešavanja", "Setup"), R.drawable.ui_tile_settings, "setup", Skin.LINE_WHITE, new Runnable() {
             public void run() { act.show(LauncherActivity.SETTINGS, true); }
         }));
         pager.addView(main);
@@ -81,8 +82,8 @@ public class MenuScreen extends Screen implements AppRepository.Listener {
         return root;
     }
 
-    private MibTile tile(String label, int icon, final Runnable r) {
-        MibTile t = MibTile.artwork(act, label, icon);
+    private MibTile tile(String label, int icon, String mmiKey, int mmiLine, final Runnable r) {
+        MibTile t = MibTile.artwork(act, label, icon, mmiKey, mmiLine);
         t.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -121,7 +122,10 @@ public class MenuScreen extends Screen implements AppRepository.Listener {
         dots.removeAllViews();
         for (int i = 0; i < pager.getChildCount(); i++) {
             View d = new View(act);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Mib.px(act, 13), Mib.px(act, 13));
+            boolean mmi = Skin.isMmi();
+            LinearLayout.LayoutParams lp = mmi
+                    ? new LinearLayout.LayoutParams(Mib.px(act, 18), Math.max(2, Mib.px(act, 3)))
+                    : new LinearLayout.LayoutParams(Mib.px(act, 13), Mib.px(act, 13));
             lp.leftMargin = lp.rightMargin = Mib.px(act, 5);
             dots.addView(d, lp);
         }
@@ -129,6 +133,13 @@ public class MenuScreen extends Screen implements AppRepository.Listener {
     }
 
     private void updateDots(int page) {
+        if (Skin.isMmi()) {
+            // MMI: short bars, white for the current page and grey for the others.
+            for (int i = 0; i < dots.getChildCount(); i++) {
+                dots.getChildAt(i).setBackgroundColor(i == page ? 0xFFFFFFFF : 0xFF808080);
+            }
+            return;
+        }
         for (int i = 0; i < dots.getChildCount(); i++) {
             android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
             g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
@@ -178,12 +189,16 @@ public class MenuScreen extends Screen implements AppRepository.Listener {
         @Override
         protected void onMeasure(int w, int h) {
             int W = MeasureSpec.getSize(w), H = MeasureSpec.getSize(h);
-            int padX = (int) (W * 0.085f), gapX = (int) (W * 0.045f);
+            boolean mmi = Skin.isMmi();
+            // MMI proportions measured on the simulator: tile 16 % of the width, gaps 7 %.
+            int padX = (int) (W * (mmi ? 0.072f : 0.085f)), gapX = (int) (W * (mmi ? 0.072f : 0.045f));
             int tileW = (W - 2 * padX - 3 * gapX) / 4;
             int cap = Mib.px(act, 50), lineH = Math.max(2, Mib.px(act, 3));
             int usable = H - Mib.px(act, 50) - Mib.px(act, 40); // top margin + dots
-            int gapY = Mib.px(act, 18);
-            int cellH = Math.min((int) (tileW * 0.73f) + lineH + cap, (usable - gapY) / 2);
+            int gapY = mmi ? (int) (tileW * 0.28f) : Mib.px(act, 18);
+            int cellH = mmi
+                    ? Math.min((int) (tileW * 0.70f), (usable - gapY) / 2)
+                    : Math.min((int) (tileW * 0.73f) + lineH + cap, (usable - gapY) / 2);
             for (int i = 0; i < getChildCount(); i++) {
                 getChildAt(i).measure(MeasureSpec.makeMeasureSpec(tileW, MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(cellH, MeasureSpec.EXACTLY));
@@ -194,10 +209,11 @@ public class MenuScreen extends Screen implements AppRepository.Listener {
         @Override
         protected void onLayout(boolean changed, int l, int t, int r, int b) {
             int W = r - l, H = b - t;
-            int padX = (int) (W * 0.085f), gapX = (int) (W * 0.045f);
+            boolean mmi = Skin.isMmi();
+            int padX = (int) (W * (mmi ? 0.072f : 0.085f)), gapX = (int) (W * (mmi ? 0.072f : 0.045f));
             if (getChildCount() == 0) return;
             int tileW = getChildAt(0).getMeasuredWidth(), cellH = getChildAt(0).getMeasuredHeight();
-            int gapY = Mib.px(act, 18);
+            int gapY = mmi ? (int) (tileW * 0.28f) : Mib.px(act, 18);
             int total = 2 * cellH + gapY;
             int top = Math.max(Mib.px(act, 20), (H - Mib.px(act, 44) - total) / 2);
             for (int i = 0; i < getChildCount() && i < 8; i++) {
