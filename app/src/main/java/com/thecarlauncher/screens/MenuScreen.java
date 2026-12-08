@@ -36,30 +36,36 @@ public class MenuScreen extends Screen implements AppRepository.Listener {
         FrameLayout root = new FrameLayout(act);
         pager = new MibPager(act);
         Grid main = new Grid();
-        main.add(tile(Mib.t(act, "Radio", "Radio"), R.drawable.ui_tile_radio, "radio", Skin.LINE_ORANGE, new Runnable() {
+        MibTile radio = tile(Mib.t(act, "Radio", "Radio"), R.drawable.ui_tile_radio, "radio", Skin.LINE_ORANGE, new Runnable() {
             public void run() { act.openRadio(); }
-        }));
-        main.add(tile(Mib.t(act, "Mediji", "Media"), R.drawable.ui_tile_media, "media", Skin.LINE_ORANGE, new Runnable() {
+        });
+        MibTile media = tile(Mib.t(act, "Mediji", "Media"), R.drawable.ui_tile_media, "media", Skin.LINE_ORANGE, new Runnable() {
             public void run() { act.show(LauncherActivity.MEDIA, true); }
-        }));
-        main.add(tile(Mib.t(act, "Aplikacije", "Apps"), R.drawable.ui_tile_apps, null, Skin.LINE_WHITE, new Runnable() {
+        });
+        MibTile apps = tile(Mib.t(act, "Aplikacije", "Apps"), R.drawable.ui_tile_apps, "apps", Skin.LINE_WHITE, new Runnable() {
             public void run() { act.show(LauncherActivity.APPS, true); }
-        }));
-        main.add(tile("App-Connect", R.drawable.ui_tile_appconnect, null, Skin.LINE_GREEN, new Runnable() {
+        });
+        boolean mmi = Skin.isMmi();
+        MibTile conn = tile(mmi ? "Phone apps" : "App-Connect", R.drawable.ui_tile_appconnect, "appconnect", Skin.LINE_GREEN, new Runnable() {
             public void run() { act.openProjection(); }
-        }));
-        main.add(tile(Mib.t(act, "Telefon", "Phone"), R.drawable.ui_tile_phone, "phone", Skin.LINE_GREEN, new Runnable() {
+        });
+        if (mmi) conn.lineGradient(Skin.LINE_ORANGE, Skin.LINE_GREEN, Skin.LINE_RED);
+        MibTile phone = tile(Mib.t(act, "Telefon", "Phone"), R.drawable.ui_tile_phone, "phone", Skin.LINE_GREEN, new Runnable() {
             public void run() { act.openPhone(); }
-        }));
-        main.add(tile(Mib.t(act, "Vozilo", "Vehicle"), R.drawable.ui_tile_car, "car", Skin.LINE_RED, new Runnable() {
+        });
+        MibTile car = tile(Mib.t(act, "Vozilo", "Vehicle"), R.drawable.ui_tile_car, "car", Skin.LINE_RED, new Runnable() {
             public void run() { act.show(LauncherActivity.VEHICLE, true); }
-        }));
-        main.add(tile(Mib.t(act, "Navigacija", "Navigation"), R.drawable.ui_tile_nav, "navi", Skin.LINE_CYAN, new Runnable() {
+        });
+        MibTile nav = tile(Mib.t(act, "Navigacija", "Navigation"), R.drawable.ui_tile_nav, "navi", Skin.LINE_CYAN, new Runnable() {
             public void run() { act.show(LauncherActivity.NAV, true); }
-        }));
-        main.add(tile(Mib.t(act, "Podešavanja", "Setup"), R.drawable.ui_tile_settings, "setup", Skin.LINE_WHITE, new Runnable() {
+        });
+        MibTile set = tile(Mib.t(act, "Podešavanja", "Setup"), R.drawable.ui_tile_settings, "setup", Skin.LINE_WHITE, new Runnable() {
             public void run() { act.show(LauncherActivity.SETTINGS, true); }
-        }));
+        });
+        MibTile[] order = mmi
+                ? new MibTile[] { radio, media, phone, nav, conn, car, set, apps }   // Audi order
+                : new MibTile[] { radio, media, apps, conn, phone, car, nav, set };
+        for (MibTile t : order) main.add(t);
         pager.addView(main);
         favPage = new Grid();
         pager.addView(favPage);

@@ -74,6 +74,13 @@ public class MibTile extends ViewGroup {
         return t;
     }
 
+    /** MMI: multi-colour underline (used by the "Phone apps" tile). */
+    public MibTile lineGradient(int... colors) {
+        line.setBackground(new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, colors));
+        return this;
+    }
+
     public void setText(String s) { label.setText(s); }
 
     public void setLabelSize(float refSize) { Mib.size(label, refSize); }
