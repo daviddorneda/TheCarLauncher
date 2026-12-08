@@ -25,6 +25,10 @@ public final class Prefs {
     public static final String LAST_POS = "last_pos";
     public static final String LAST_SOURCE = "last_source";
     public static final String LANGUAGE = "language";
+    /** Visual theme: {@link #SKIN_MIB} (default) or {@link #SKIN_MMI}. */
+    public static final String SKIN = "skin";
+    public static final String SKIN_MIB = "mib";
+    public static final String SKIN_MMI = "mmi";
     public static final String AMBIENT = "ambient_color";
     public static final String AMBIENT_LEVEL = "ambient_level";
     public static final String RADIO_PKG = "radio_pkg";

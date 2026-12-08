@@ -241,6 +241,7 @@ public class SettingsScreen extends Screen {
                 act.show(LauncherActivity.AMBIENT, true);
             }
         });
+        sub(Mib.t(act, "Tema", "Theme", "Tema"), new Page() { public void build() { buildSkin(); } });
         sub(s("Vreme i datum", "Time and date"), new Page() { public void build() { buildTime(); } });
         LinearLayout lang = sub("Jezik/Language/Idioma", new Page() { public void build() { buildLanguage(); } });
         addLeading(lang, flag());
@@ -302,6 +303,22 @@ public class SettingsScreen extends Screen {
             }
         });
         action(s("Datum i vreme (Android)", "Date and time (Android)"), null, intent(Settings.ACTION_DATE_SETTINGS));
+    }
+
+    private void buildSkin() {
+        String cur = Prefs.str(act, Prefs.SKIN, Prefs.SKIN_MIB);
+        choice("MIB", !Prefs.SKIN_MMI.equals(cur), new Runnable() {
+            public void run() { setSkin(Prefs.SKIN_MIB); }
+        });
+        choice("MMI", Prefs.SKIN_MMI.equals(cur), new Runnable() {
+            public void run() { setSkin(Prefs.SKIN_MMI); }
+        });
+    }
+
+    private void setSkin(String v) {
+        Prefs.put(act, Prefs.SKIN, v);
+        stack.clear();
+        act.restartUi();
     }
 
     private void buildLanguage() {

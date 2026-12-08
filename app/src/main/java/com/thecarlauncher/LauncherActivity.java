@@ -34,6 +34,7 @@ import com.thecarlauncher.media.MediaHub;
 import com.thecarlauncher.media.MusicLibrary;
 import com.thecarlauncher.media.MusicService;
 import com.thecarlauncher.mib.Mib;
+import com.thecarlauncher.mib.Skin;
 import com.thecarlauncher.mib.MibBackground;
 import com.thecarlauncher.nav.LocationTracker;
 import com.thecarlauncher.nav.StreetName;
@@ -117,6 +118,7 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
         mf.addDataScheme("file");
         registerReceiver(mediaMount, mf);
         Mib.loadAmbient(this);
+        Skin.load(this);
         com.thecarlauncher.media.Tone.get(this).attachGlobal();
         com.thecarlauncher.media.QfMediaBridge.get(this);
         com.thecarlauncher.media.GocBluetooth.get(this).start();
