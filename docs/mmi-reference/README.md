@@ -5,6 +5,8 @@ Es propiedad de Audi/VW. Solo sirve como referencia para recrear el tema MMI; no
 distribuye ni se incluye en la app (esta carpeta esta en `docs/`, fuera de `res/`).
 
 - `tiles/`      ilustracion de cada funcion del menu principal (radio, media, phone, navi, car, setup...)
+- `tiles-video/` version animada (webm) de cada ilustracion, para ver como se mueven
+- `fonts/`      Audi Type (Display High Light y Normal, y variante arabe), la tipografia del MMI
 - `tile-frame/` brillo superior de las teselas
 - `sidebar/`    fondo de la barra lateral e iconos de los 5 atajos (normal y activo)
 
